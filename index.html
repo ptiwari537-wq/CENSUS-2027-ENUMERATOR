@@ -950,7 +950,7 @@
                             <label class="form-label fw-bold">17 (क) प्राप्त शिक्षा का उच्चतम स्तर</label>
                             <select class="form-select" onchange="updateValue('q17_level', this.value)">
                                 <option value="">-- स्तर का चयन करें --</option>
-                                <option value="पूर्व-प्राथमिक">पूर्व-प्राथमिक</option><option value="कक्षा 1 से 12">कक्षा 1 से 12</option><option value="आईटीआई">आईटीआई</option><option value="डिप्लोमा/प्रमाण पत्र">डिप्लोमा/प्रमाण पत्र</option><option value="स्नातक/पूर्व-स्नातक">स्नातक/पूर्व-स्नातक</option><option value="स्नातकोत्तर डिप्लोमा">स्नातकोत्तर डिप्लोमा</option><option value="स्नातकोत्तर/परास्नातक">स्नातकोत्तर/परास्नातक</option><option value="एम.फिल">एम.फिल</option><option value="डॉक्टरेट एवं उच्च">डॉक्टरेट एवं उच्च</option>
+                                <option value="पूर्व-प्राथमिक">पूर्व-प्राथमिक</option><option value="कक्षा 1">कक्षा 1</option><option value="कक्षा 2">कक्षा 2</option><option value="कक्षा 3">कक्षा 3</option><option value="कक्षा 4">कक्षा 4</option><option value="कक्षा 5">कक्षा 5</option><option value="कक्षा 6">कक्षा 6</option><option value="कक्षा 7">कक्षा 7</option><option value="कक्षा 8">कक्षा 8</option><option value="कक्षा 9">कक्षा 9</option><option value="कक्षा 10">कक्षा 10</option><option value="कक्षा 11">कक्षा 11</option><option value="कक्षा 12">कक्षा 12</option><option value="आईटीआई">आईटीआई</option><option value="डिप्लोमा/प्रमाण पत्र">डिप्लोमा/प्रमाण पत्र</option><option value="स्नातक/पूर्व-स्नातक">स्नातक/पूर्व-स्नातक</option><option value="स्नातकोत्तर डिप्लोमा">स्नातकोत्तर डिप्लोमा</option><option value="स्नातकोत्तर/परास्नातक">स्नातकोत्तर/परास्नातक</option><option value="एम.फिल">एम.फिल</option><option value="डॉक्टरेट एवं उच्च">डॉक्टरेट एवं उच्च</option>
                             </select>
                         </div>
                         <div class="col-md-6">
@@ -2526,7 +2526,7 @@
                 case 'education_level_block':
                     const level = mData['q17_level'] || '';
                     const stream = mData['q17_stream'] || '';
-                    const levels = ["पूर्व-प्राथमिक", "कक्षा 1 से 12", "आईटीआई", "डिप्लोमा/प्रमाण पत्र", "स्नातक/पूर्व-स्नातक", "स्नातकोत्तर डिप्लोमा", "स्नातकोत्तर/परास्नातक", "एम.फिल", "डॉक्टरेट एवं उच्च"];
+                    const levels = ["पूर्व-प्राथमिक", "कक्षा 1", "कक्षा 2", "कक्षा 3", "कक्षा 4", "कक्षा 5", "कक्षा 6", "कक्षा 7", "कक्षा 8", "कक्षा 9", "कक्षा 10", "कक्षा 11", "कक्षा 12", "आईटीआई", "डिप्लोमा/प्रमाण पत्र", "स्नातक/पूर्व-स्नातक", "स्नातकोत्तर डिप्लोमा", "स्नातकोत्तर/परास्नातक", "एम.फिल", "डॉक्टरेट एवं उच्च"];
                     const streams = ["कला/सामाजिक विज्ञान", "विज्ञान", "वाणिज्य", "सूचना प्रौद्योगिकी एवं कंप्यूटर", "भाषा", "चिकित्सा विज्ञान", "अभियांत्रिकी एवं प्रौद्योगिकी", "प्रबंधन", "विधि", "कृषि एवं उससे संबंधित विषय", "शिक्षा", "अन्य"];
 
                     return `
@@ -2535,6 +2535,7 @@
                             <label class="form-label fw-bold">17 (क) प्राप्त शिक्षा का उच्चतम स्तर</label>
                             <select class="form-select" onchange="updateValue('q17_level', this.value)">
                                 <option value="">-- स्तर का चयन करें --</option>
+                                ${level === "कक्षा 1 से 12" ? '<option value="कक्षा 1 से 12" selected>कक्षा 1 से 12 (पुरानी प्रविष्टि)</option>' : ""}
                                 ${levels.map(l => `<option value="${l}" ${level === l ? 'selected' : ''}>${l}</option>`).join('')}
                             </select>
                         </div>
