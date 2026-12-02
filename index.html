@@ -2052,7 +2052,7 @@
             };
             const valueText = v => Array.isArray(v) ? v.map(valueText).filter(Boolean).join(", ") : (v && typeof v==="object" ? Object.values(v).map(valueText).filter(Boolean).join(", ") : String(v));
             const answerFor = qid => {
-                if (Number(qid)===4) return "जन्म तिथि: "+dob+"  |  आयु: "+age;
+                if (Number(qid)===4) return esc(dob);
                 const keys = Object.keys(data || {}).filter(k => String(k)===String(qid) || String(k).startsWith("q"+qid+"_")).sort();
                 const parts = [];
                 keys.forEach(k => {
