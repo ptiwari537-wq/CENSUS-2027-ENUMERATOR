@@ -1,4 +1,4 @@
-const CACHE_NAME = 'census-2027-enumerator-v45';
+const CACHE_NAME = 'census-2027-enumerator-v46';
 const APP_SHELL = [
   './',
   './index.html',
