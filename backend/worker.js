@@ -103,7 +103,13 @@ export default {
       });
 
       const result = await response.json();
-      if (!response.ok) return reply({error: "Gemini API से उत्तर नहीं मिला।", providerStatus: response.status}, 502, origin, env);
+      if (!response.ok) {
+        const providerMessage = result && result.error && typeof result.error.message === "string"
+          ? result.error.message.slice(0, 500)
+          : "Gemini ने अनुरोध स्वीकार नहीं किया।";
+        console.error("Gemini API error", response.status, providerMessage);
+        return reply({error: "Gemini API से उत्तर नहीं मिला।", providerStatus: response.status, providerMessage}, 502, origin, env);
+      }
 
       const output = result.candidates && result.candidates[0] && result.candidates[0].content && result.candidates[0].content.parts
         ? result.candidates[0].content.parts.map(part => part.text || "").join("")
