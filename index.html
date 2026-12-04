@@ -3516,10 +3516,6 @@ function printHouseListTracker(){const rows=hltData.map(x=>"<tr><td>"+x.serial+"
         if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
             window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('PWA offline setup failed:', err)));
         }
-    </script>
-
-
-<script async="" src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="2cabcaf4-79cc-4dc2-99ee-7a05c2737f3b" data-app-host="app.netlify.com" data-account-tier="free">
         // Hybrid AI voice draft: suggestions are reviewed here and never auto-saved.
         const HYBRID_BACKEND_URL = "https://census-voice-mapper.ptiwari537.workers.dev/api/map";
         let hybridRecognition = null;
@@ -3602,6 +3598,11 @@ function printHouseListTracker(){const rows=hltData.map(x=>"<tr><td>"+x.serial+"
           }catch(err){hybridStatus("AI Mapping असफल: "+(err.message||"कनेक्शन त्रुटि")+". इंटरनेट, Backend और API Secret जाँचें।",true);}
           finally{btn.disabled=false;btn.innerHTML='<i class="fas fa-brain me-1"></i> AI से 40 प्रश्न मिलाएँ';}
         }
+
+    </script>
+
+
+<script async="" src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="2cabcaf4-79cc-4dc2-99ee-7a05c2737f3b" data-app-host="app.netlify.com" data-account-tier="free">
 </script>
 <iframe id="nl-badge-frame" title="Powered by Netlify" srcdoc="&lt;!doctype html&gt;&lt;html class=&quot;nl-narrow&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;color-scheme&quot; content=&quot;dark&quot;&gt;&lt;style&gt;
     :root{--nl-vw:288px;--nl-vh:557px}
