@@ -3584,7 +3584,7 @@ function printHouseListTracker(){const rows=hltData.map(x=>"<tr><td>"+x.serial+"
           try{
             const response=await fetch(HYBRID_BACKEND_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({transcript})});
             const data=await response.json();
-            if(!response.ok)throw new Error(data.error||("Backend error "+response.status)+(data.providerStatus?" (Gemini status "+data.providerStatus+")":""));
+            if(!response.ok)throw new Error((data.error||("Backend error "+response.status))+(data.providerStatus?" (Gemini status "+data.providerStatus+")":"")+(data.providerMessage?" — "+data.providerMessage:""));
             hybridDraftAnswers=Array.isArray(data.answers)?data.answers:[];
             const titles={};
             (Array.isArray(CENSUS_QUESTIONS)?CENSUS_QUESTIONS:[]).forEach(q=>titles[q.id]=q.title);
