@@ -3599,6 +3599,20 @@ function printHouseListTracker(){const rows=hltData.map(x=>"<tr><td>"+x.serial+"
           finally{btn.disabled=false;btn.innerHTML='<i class="fas fa-brain me-1"></i> AI से 40 प्रश्न मिलाएँ';}
         }
 
+        // Explicit global bindings + direct listeners make controls reliable in installed PWAs.
+        window.hybridStartRecording = hybridStartRecording;
+        window.hybridStopRecording = hybridStopRecording;
+        window.hybridMapTranscript = hybridMapTranscript;
+        (function bindHybridVoiceControls(){
+          const start=document.getElementById("hybrid-start");
+          const stop=document.getElementById("hybrid-stop");
+          const map=document.getElementById("hybrid-map");
+          if(start){start.removeAttribute("onclick");start.addEventListener("click",e=>{e.preventDefault();hybridStartRecording();});}
+          if(stop){stop.removeAttribute("onclick");stop.addEventListener("click",e=>{e.preventDefault();hybridStopRecording();});}
+          if(map){map.removeAttribute("onclick");map.addEventListener("click",e=>{e.preventDefault();hybridMapTranscript();});}
+          hybridUpdateCount();
+        })();
+
     </script>
 
 
