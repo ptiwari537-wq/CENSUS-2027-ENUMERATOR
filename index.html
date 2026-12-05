@@ -2190,64 +2190,6 @@
         function downloadJSON(data,name) { const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url); }
 
 
-const HLT_KEY="census2027_house_list_tracker_v1";
-const HLT_BASE=Array.from({length:136},(_,i)=>({serial:i+1,building:"",censusHouse:"",headName:"",household:"",status:"pending",verify:true}));
-let hltData=(()=>{try{const s=JSON.parse(localStorage.getItem(HLT_KEY)||"{}");return HLT_BASE.map(x=>({...x,...((s.entries||{})[x.serial]||{})}));}catch(e){return HLT_BASE.map(x=>({...x}));}})();
-function saveHLT(){try{localStorage.setItem(HLT_KEY,JSON.stringify({entries:Object.fromEntries(hltData.map(x=>[x.serial,{status:x.status}]))}));}catch(e){showToastNotice("Tracker सेव नहीं हो पाया।");}}
-function initHouseListTracker(){const el=document.getElementById("hlt-jump");if(el&&el.options.length===1){for(let i=1;i<=136;i++){const o=document.createElement("option");o.value=i;o.textContent="Serial "+i;el.appendChild(o);}}renderHouseListTracker();}
-function renderHouseListTracker(){const body=document.getElementById("hlt-rows");if(!body)return;const q=(document.getElementById("hlt-search").value||"").toLowerCase().trim(),f=document.getElementById("hlt-filter").value,done=hltData.filter(x=>x.status==="completed").length,pending=136-done,pct=Math.round(done/136*100);document.getElementById("hlt-done").textContent=done;document.getElementById("hlt-pending").textContent=pending;document.getElementById("hlt-percent").textContent=pct+"%";document.getElementById("hlt-progress").style.width=pct+"%";const rows=hltData.filter(x=>(!q||String(x.serial).includes(q)||[x.building,x.censusHouse,x.headName].join(" ").toLowerCase().includes(q))&&(f==="all"||(f==="verify"?x.verify:f==="pending"?x.status!=="completed":x.status==="completed")));body.innerHTML=rows.map(x=>"<tr id=\"hlt-row-"+x.serial+"\"><td>"+x.serial+"</td><td>—</td><td>—</td><td>—<div class=\"small text-warning\">Verify Required</div></td><td>"+(x.status==="completed"?"<span class=\"badge bg-success\">Complete</span>":"<span class=\"badge bg-warning text-dark\">Pending</span>")+"</td><td><button class=\"btn btn-sm "+(x.status==="completed"?"btn-outline-warning":"btn-success")+"\" onclick=\"toggleHLTEntry("+x.serial+")\">"+(x.status==="completed"?"Undo":"Complete")+"</button></td></tr>").join("")||"<tr><td colspan=\"6\" class=\"text-center\">कोई Entry नहीं मिली</td></tr>";}
-function toggleHLTEntry(n){const x=hltData.find(v=>v.serial===Number(n));if(!x)return;x.status=x.status==="completed"?"pending":"completed";saveHLT();renderHouseListTracker();}
-function hltJump(v){if(!v)return;document.getElementById("hlt-search").value=String(v);document.getElementById("hlt-filter").value="all";renderHouseListTracker();document.getElementById("hlt-row-"+v)?.scrollIntoView({behavior:"smooth",block:"center"});}
-function exportHouseListTrackerCSV(){const lines=["Serial Number,Building Number,Census House Number,Head of Household,Status,Verification"];hltData.forEach(x=>lines.push([x.serial,"","","",x.status==="completed"?"Complete":"Pending","Verify Required"].join(",")));const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Census_House_List_Tracker.csv";a.click();URL.revokeObjectURL(url);}
-function printHouseListTracker(){const rows=hltData.map(x=>"<tr><td>"+x.serial+"</td><td>—</td><td>—</td><td>—</td><td>"+(x.status==="completed"?"Complete":"Pending")+"</td></tr>").join("");const w=window.open("","_blank");if(!w){showToastNotice("Popup अनुमति दें।");return;}w.document.write("<html><meta charset=\"utf-8\"><title>House List Tracker</title><style>body{font-family:Arial;padding:18px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #aaa;padding:5px}</style><h2>Census 2027 House List Tracker</h2><p>कुल 136 | Complete "+hltData.filter(x=>x.status==="completed").length+" | Pending "+hltData.filter(x=>x.status!=="completed").length+"</p><table><tr><th>Serial</th><th>Building</th><th>Census House</th><th>मुखिया</th><th>Status</th></tr>"+rows+"</table></html>");w.document.close();w.print();}
-
-
-        let censusSpeechRecognition = null;
-        let censusVoiceListening = false;
-        function setCensusVoiceStatus(message, error=false) {
-            const el=document.getElementById('voice-entry-status');
-            if(el){el.textContent=message;el.className='small '+(error?'text-danger':'text-muted');}
-        }
-        function toggleCensusVoiceInput() {
-            const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-            if(!SpeechRecognition){setCensusVoiceStatus('इस Browser में Voice Typing उपलब्ध नहीं है। Android Chrome में खोलें।',true);return;}
-            if(censusVoiceListening && censusSpeechRecognition){censusSpeechRecognition.stop();return;}
-            const target=document.activeElement;
-            if(!target || !target.matches('input:not([type=radio]):not([type=checkbox]), textarea, select')) {
-                setCensusVoiceStatus('पहले जिस प्रश्न का उत्तर भरना है, उसका input या dropdown चुनें।',true);return;
-            }
-            if(target.disabled || target.readOnly){setCensusVoiceStatus('यह field अभी edit नहीं किया जा सकता।',true);return;}
-            const recognition=new SpeechRecognition();
-            censusSpeechRecognition=recognition;
-            recognition.lang='hi-IN';recognition.continuous=false;recognition.interimResults=false;recognition.maxAlternatives=3;
-            recognition.onstart=()=>{censusVoiceListening=true;const btn=document.getElementById('voice-entry-button');if(btn){btn.innerHTML='<i class="fas fa-stop me-2"></i>सुनना बंद करें';btn.classList.replace('btn-success','btn-danger');}setCensusVoiceStatus('सुन रहा हूँ… अब उत्तर बोलें।');};
-            recognition.onresult=event=>{
-                const transcript=(event.results[0][0].transcript||'').trim();
-                if(!transcript)return;
-                if(target.tagName==='SELECT'){
-                    const norm=s=>String(s||'').toLowerCase().replace(/[।.,!?\s\-_/]/g,'');
-                    const spoken=norm(transcript);
-                    const options=Array.from(target.options).filter(o=>o.value);
-                    let match=options.find(o=>norm(o.text)===spoken||norm(o.value)===spoken);
-                    if(!match)match=options.find(o=>{const t=norm(o.text),v=norm(o.value);return t.includes(spoken)||v.includes(spoken)||spoken.includes(t)||spoken.includes(v);});
-                    if(match){target.value=match.value;target.dispatchEvent(new Event('change',{bubbles:true}));setCensusVoiceStatus('चुना गया: '+match.text+' — कृपया पुष्टि करें।');}
-                    else setCensusVoiceStatus('सुना गया: '+transcript+'। सूची में सही विकल्प स्वयं चुनें।',true);
-                } else if(target.type==='number' || target.type==='tel'){
-                    const digits=transcript.replace(/[^0-9]/g,'');
-                    target.value=digits||transcript;target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));setCensusVoiceStatus('भरा गया: '+target.value+' — कृपया जाँचें।');
-                } else if(target.type==='date'){
-                    setCensusVoiceStatus('सुना गया: '+transcript+'। तारीख को कैलेंडर में स्वयं चुनकर पुष्टि करें।',true);
-                } else {
-                    target.value=(target.value?target.value+' ':'')+transcript;
-                    target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));
-                    setCensusVoiceStatus('भरा गया: '+transcript+' — कृपया जाँचें।');
-                }
-            };
-            recognition.onerror=event=>{setCensusVoiceStatus('Voice error: '+event.error+'. Mic permission और Internet/Speech service जाँचें।',true);};
-            recognition.onend=()=>{censusVoiceListening=false;const btn=document.getElementById('voice-entry-button');if(btn){btn.innerHTML='<i class="fas fa-microphone me-2"></i>बोलकर उत्तर भरें';btn.classList.remove('btn-danger');btn.classList.add('btn-success');}};
-            try{recognition.start();}catch(e){setCensusVoiceStatus('Mic शुरू नहीं हो पाया। दोबारा प्रयास करें।',true);}
-        }
-
         function getCurrentMemberData() {
             if(!familyCensusData[currentActiveMember]) {
                 familyCensusData[currentActiveMember] = {};
