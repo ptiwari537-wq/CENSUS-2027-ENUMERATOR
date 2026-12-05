@@ -3594,7 +3594,10 @@ function printHouseListTracker(){const rows=hltData.map(x=>"<tr><td>"+x.serial+"
               '<div class="table-responsive"><table class="table table-sm table-bordered align-middle"><thead><tr><th>प्रश्न</th><th>AI का सुझाव</th><th>विश्वास</th><th>Transcript में आधार</th><th>जाँच</th></tr></thead><tbody>'+
               hybridDraftAnswers.map((a,i)=>'<tr><td>प्र. '+a.questionId+'<br><small>'+hybridEscape(titles[a.questionId]||"")+'</small></td><td>'+hybridEscape(a.suggestedAnswer||"—")+'</td><td>'+hybridEscape(a.confidence||"low")+'</td><td>'+hybridEscape(a.evidence||"—")+'</td><td>'+(a.needsReview?'<span class="badge bg-warning text-dark">जाँच जरूरी</span>':'<span class="badge bg-secondary">सुझाव</span>')+(a.reason?'<br><small>'+hybridEscape(a.reason)+'</small>':'')+'<br><button type="button" class="btn btn-sm btn-outline-primary mt-1" onclick="hybridApplyDraftAnswer('+i+')">इस उत्तर को Form में भरें</button></td></tr>').join("")+
               '</tbody></table></div><div class="d-grid gap-2 mt-2"><button type="button" class="btn btn-success" onclick="hybridApplyAllDraftAnswers()">सभी पहचाने गए उत्तर Form में भरें</button><div class="small text-muted">यह केवल वर्तमान चुने हुए सदस्य के Form में Draft भरेगा। यह अपने-आप Save नहीं करेगा। जाँच के बाद “सदस्य का विवरण सेव करें” दबाएँ। Composite/जटिल प्रश्न जिनका सही field स्पष्ट नहीं है, वे नहीं भरे जाएँगे।</div></div><div class="alert alert-warning small mt-2 mb-0">हर उत्तर को मूल जानकारी से मिलाएँ। गलत या अधूरी जानकारी को Form में सुधारें।</div>';
-            hybridStatus("AI Mapping पूरी हुई। अब हर सुझाव को मूल जानकारी से जाँचें।");
+            // Automatically populate every clearly mappable suggestion into the current member form.
+            // This is a draft only: do not call saveCurrentMemberData() here.
+            hybridApplyAllDraftAnswers();
+            hybridStatus("AI ने पहचाने गए उत्तर वर्तमान सदस्य के Form में भर दिए हैं। अब पूरा Form जाँचें, गलत उत्तर Edit करें और फिर सदस्य का विवरण सेव करें।");
           }catch(err){hybridStatus("AI Mapping असफल: "+(err.message||"कनेक्शन त्रुटि")+". इंटरनेट, Backend और API Secret जाँचें।",true);}
           finally{btn.disabled=false;btn.innerHTML='<i class="fas fa-brain me-1"></i> AI से 40 प्रश्न मिलाएँ';}
         }
@@ -3623,7 +3626,7 @@ function printHouseListTracker(){const rows=hltData.map(x=>"<tr><td>"+x.serial+"
           const m=getCurrentMemberData();
           const id=Number(a.questionId);
           const raw=String(a.suggestedAnswer||"").trim();
-          if(!raw || a.needsReview || a.confidence==="low")return {applied:0,message:"यह उत्तर जाँच योग्य/कम विश्वास वाला है; इसे अपने-आप नहीं भरा।"};
+          if(!raw)return {applied:0,message:"उत्तर खाली है।"};
           const set=(key,value)=>{m[key]=String(value);return {applied:1,message:"प्रश्न "+id+" का Draft Form में भर दिया गया।"};};
           const norm=x=>String(x||"").trim().toLocaleLowerCase("hi-IN");
           const q=CENSUS_QUESTIONS.find(x=>x.id===id);
