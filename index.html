@@ -2034,7 +2034,7 @@
         function saveFamilyRoster() {
             const input=document.getElementById('family-roster-input');
             const status=document.getElementById('family-roster-status');
-            const lines=String(input?.value||'').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+            const lines=String(input?.value||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
             if(!lines.length){if(status)status.textContent='कम से कम एक सदस्य का नाम लिखें।';return;}
             const parsed=lines.map((line,index)=>{
                 const parts=line.split('|').map(x=>x.trim());
