@@ -339,12 +339,33 @@
                 <div id="restore-status" class="small mt-2 text-primary fw-semibold" role="status" aria-live="polite">Backup स्थिति: अभी जाँच नहीं हुई</div>
             </div>
         </div>
+        <div class="modal fade" id="family-roster-modal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header bg-success text-white">
+                        <h5 class="modal-title"><i class="fas fa-users me-2"></i>परिवार के सभी सदस्य पहले जोड़ें</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted mb-2">हर सदस्य की जानकारी एक नई लाइन में लिखें। क्रमांक 1 परिवार के मुखिया का रखें।</p>
+                        <div class="alert alert-info py-2 small">Format: <b>नाम | संबंध | लिंग</b><br>उदाहरण: राम कुमार | मुखिया | पुरुष<br>सीमा देवी | पत्नी | महिला</div>
+                        <textarea id="family-roster-input" class="form-control" rows="7" placeholder="राम कुमार | मुखिया | पुरुष&#10;सीमा देवी | पत्नी | महिला&#10;मोहित कुमार | पुत्र | पुरुष"></textarea>
+                        <div id="family-roster-status" class="small mt-2 text-muted" aria-live="polite">पहले सभी सदस्यों के नाम और संबंध जोड़ें। विस्तृत 40 प्रश्न बाद में एक-एक सदस्य के भरें।</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">रद्द करें</button>
+                        <button type="button" class="btn btn-success" onclick="saveFamilyRoster()">सदस्य जोड़ें और सूची सेव करें</button>
+                    </div>
+                </div>
+            </div>
+        </div>
         <div class="member-select-bar d-flex justify-content-between align-items-center flex-wrap gap-3">
             <div class="d-flex align-items-center gap-2">
                 <i class="fas fa-users text-primary fs-4"></i>
                 <label for="member-select" class="fw-bold text-dark mb-0 fs-6">सदस्य का क्रमांक:</label>
                 <select id="member-select" class="form-select form-select-sm fw-bold border-primary" style="width: auto; min-width: 130px;" onchange="changeActiveMember(this.value)"></select>
                 <button type="button" class="btn btn-primary btn-sm" onclick="addFamilyMember()"><i class="fas fa-user-plus me-1"></i> सदस्य जोड़ें</button>
+                <button type="button" class="btn btn-success btn-sm" onclick="openFamilyRosterModal()"><i class="fas fa-users me-1"></i> सभी सदस्य पहले जोड़ें</button>
                 <button type="button" class="btn btn-outline-success btn-sm" onclick="editCurrentMember()"><i class="fas fa-user-edit me-1"></i> सदस्य Edit</button>
                 <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteCurrentMember()"><i class="fas fa-user-times me-1"></i> सदस्य Delete</button>
                 <button type="button" class="btn btn-outline-danger btn-sm" onclick="downloadCurrentMemberPDF()"><i class="fas fa-file-pdf me-1"></i> इस सदस्य का PDF</button>
@@ -2000,6 +2021,53 @@
             renderFormQuestions(); renderMemberSelector(); refreshHouseholdUI(); updateConditionalLocks(); updateMembersRemainingBadge();
             const selector=document.getElementById('household-select');
             if(selector) selector.value=activeHouseholdId;
+        }
+        function openFamilyRosterModal() {
+            const modalEl=document.getElementById('family-roster-modal');
+            const input=document.getElementById('family-roster-input');
+            if(!modalEl || !window.bootstrap){showToastNotice('परिवार सदस्य सूची खोलने में समस्या हुई।');return;}
+            const ids=Object.keys(familyCensusData||{}).sort((a,b)=>Number(a)-Number(b));
+            const hasNames=ids.some(id=>String(familyCensusData[id]?.[1]||'').trim());
+            if(input && !hasNames) input.value='';
+            new bootstrap.Modal(modalEl).show();
+        }
+        function saveFamilyRoster() {
+            const input=document.getElementById('family-roster-input');
+            const status=document.getElementById('family-roster-status');
+            const lines=String(input?.value||'').split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+            if(!lines.length){if(status)status.textContent='कम से कम एक सदस्य का नाम लिखें।';return;}
+            const parsed=lines.map((line,index)=>{
+                const parts=line.split('|').map(x=>x.trim());
+                return {line:index+1,name:parts[0]||'',relation:parts[1]||'',gender:parts[2]||''};
+            });
+            const invalid=parsed.find(x=>!x.name);
+            if(invalid){if(status)status.textContent='लाइन '+invalid.line+' में नाम नहीं मिला।';return;}
+            const validGenders=['पुरुष','महिला','अन्य'];
+            const badGender=parsed.find(x=>x.gender && !validGenders.includes(x.gender));
+            if(badGender){if(status)status.textContent='लाइन '+badGender.line+' में लिंग केवल पुरुष, महिला या अन्य लिखें।';return;}
+            const existing=Object.keys(familyCensusData||{}).sort((a,b)=>Number(a)-Number(b));
+            const hasExistingDetails=existing.some(id=>{
+                const m=familyCensusData[id]||{};
+                return Object.keys(m).some(k=>!['q14_mother_tongue'].includes(k) && String(m[k]??'').trim()!=='');
+            });
+            if(hasExistingDetails && !confirm('इस परिवार में पहले से कुछ विवरण भरे हैं। सूची के नाम/संबंध/लिंग केवल खाली Fields में जोड़े जाएंगे; पुराने उत्तर नहीं बदलेंगे। जारी रखें?')) return;
+            let added=0, updated=0, conflicts=0;
+            parsed.forEach((person,index)=>{
+                const id=String(index+1);
+                if(!familyCensusData[id]){familyCensusData[id]={q14_mother_tongue:'हिन्दी'};added++;}
+                const member=familyCensusData[id];
+                if(!String(member[1]||'').trim()){member[1]=person.name;updated++;}
+                else if(String(member[1]).trim()!==person.name){conflicts++;}
+                if(person.relation && !String(member[2]||'').trim())member[2]=person.relation;
+                if(person.gender && !String(member[3]||'').trim())member[3]=person.gender;
+            });
+            if(households[activeHouseholdId]) households[activeHouseholdId].workCompleted=false;
+            currentActiveMember='1';
+            saveLocalState();renderFormQuestions();renderMemberSelector();updateConditionalLocks();updateMembersRemainingBadge();
+            if(status)status.textContent=parsed.length+' सदस्य सूची में प्रोसेस हुए। नए सदस्य: '+added+'; नाम जोड़े गए: '+updated+'; पहले से अलग नाम वाले क्रमांक: '+conflicts+'.';
+            showToastNotice(parsed.length+' सदस्यों की सूची सेव हुई। अब सदस्य 1 चुनकर एक-एक करके 40 प्रश्न भरें।');
+            const modalEl=document.getElementById('family-roster-modal');
+            if(modalEl && window.bootstrap)bootstrap.Modal.getInstance(modalEl)?.hide();
         }
         function addFamilyMember() {
             const next=String(Math.max(0,...Object.keys(familyCensusData).map(Number))+1);
