@@ -373,7 +373,7 @@
         <div class="card border-primary mb-3" id="hybrid-voice-card">
           <div class="card-header bg-primary text-white fw-bold"><i class="fas fa-wand-magic-sparkles me-2"></i>पूरे परिवार का Smart Voice Draft (AI)</div>
           <div class="card-body">
-            <p class="small text-muted mb-2">एक बार में पूरा विवरण बोलें। AI केवल सुझाव देगा। जाँच के बिना कोई उत्तर Census रिकॉर्ड में सेव नहीं होगा।</p>
+            <p class="small text-muted mb-2">एक बार में पूरा विवरण बोलें। AI पहचाने गए उत्तर सीधे वर्तमान सदस्य के Form में Draft के रूप में भरेगा। जाँच के बाद ही सेव करें।</p>
             <div class="d-flex flex-wrap gap-2 mb-2">
               <button type="button" class="btn btn-success" id="hybrid-start" onclick="hybridStartRecording()"><i class="fas fa-microphone me-1"></i> रिकॉर्ड शुरू</button>
               <button type="button" class="btn btn-outline-danger" id="hybrid-stop" onclick="hybridStopRecording()" disabled><i class="fas fa-stop me-1"></i> रोकें</button>
@@ -383,7 +383,7 @@
             <label for="hybrid-transcript" class="form-label fw-semibold">बोला गया विवरण (यहाँ सुधार भी कर सकते हैं)</label>
             <textarea id="hybrid-transcript" class="form-control" rows="5" maxlength="15000" placeholder="रिकॉर्डिंग का पूरा हिंदी विवरण यहाँ दिखाई देगा। चाहें तो टाइप या सुधार करें।"></textarea>
             <div class="d-flex justify-content-between small text-muted mt-1"><span>अधिकतम 15,000 अक्षर</span><span id="hybrid-count">0 / 15000</span></div>
-            <div id="hybrid-results" class="mt-3"></div>
+            <!-- AI suggestion table removed: recognized answers are applied directly to the current member form. -->
           </div>
         </div>\n        <div class="control-bar">
             <div class="d-flex gap-2 align-items-center flex-wrap">
@@ -3586,14 +3586,7 @@ function printHouseListTracker(){const rows=hltData.map(x=>"<tr><td>"+x.serial+"
             const data=await response.json();
             if(!response.ok)throw new Error((data.error||("Backend error "+response.status))+(data.providerStatus?" (Gemini status "+data.providerStatus+")":"")+(data.providerMessage?" — "+data.providerMessage:""));
             hybridDraftAnswers=Array.isArray(data.answers)?data.answers:[];
-            const titles={};
-            (Array.isArray(CENSUS_QUESTIONS)?CENSUS_QUESTIONS:[]).forEach(q=>titles[q.id]=q.title);
-            const results=document.getElementById("hybrid-results");
-            if(!hybridDraftAnswers.length){results.innerHTML='<div class="alert alert-warning mb-0">कोई स्पष्ट उत्तर नहीं मिला। Transcript सुधारकर दोबारा प्रयास करें।</div>';hybridStatus("AI ने कोई स्पष्ट उत्तर नहीं निकाला।");return;}
-            results.innerHTML='<div class="alert alert-info py-2"><strong>'+hybridDraftAnswers.length+' सुझाव मिले।</strong> ये केवल Draft हैं; अभी किसी सदस्य के रिकॉर्ड में सेव नहीं हुए हैं।</div>'+
-              '<div class="table-responsive"><table class="table table-sm table-bordered align-middle"><thead><tr><th>प्रश्न</th><th>AI का सुझाव</th><th>विश्वास</th><th>Transcript में आधार</th><th>जाँच</th></tr></thead><tbody>'+
-              hybridDraftAnswers.map((a,i)=>'<tr><td>प्र. '+a.questionId+'<br><small>'+hybridEscape(titles[a.questionId]||"")+'</small></td><td>'+hybridEscape(a.suggestedAnswer||"—")+'</td><td>'+hybridEscape(a.confidence||"low")+'</td><td>'+hybridEscape(a.evidence||"—")+'</td><td>'+(a.needsReview?'<span class="badge bg-warning text-dark">जाँच जरूरी</span>':'<span class="badge bg-secondary">सुझाव</span>')+(a.reason?'<br><small>'+hybridEscape(a.reason)+'</small>':'')+'<br><button type="button" class="btn btn-sm btn-outline-primary mt-1" onclick="hybridApplyDraftAnswer('+i+')">इस उत्तर को Form में भरें</button></td></tr>').join("")+
-              '</tbody></table></div><div class="d-grid gap-2 mt-2"><button type="button" class="btn btn-success" onclick="hybridApplyAllDraftAnswers()">सभी पहचाने गए उत्तर Form में भरें</button><div class="small text-muted">यह केवल वर्तमान चुने हुए सदस्य के Form में Draft भरेगा। यह अपने-आप Save नहीं करेगा। जाँच के बाद “सदस्य का विवरण सेव करें” दबाएँ। Composite/जटिल प्रश्न जिनका सही field स्पष्ट नहीं है, वे नहीं भरे जाएँगे।</div></div><div class="alert alert-warning small mt-2 mb-0">हर उत्तर को मूल जानकारी से मिलाएँ। गलत या अधूरी जानकारी को Form में सुधारें।</div>';
+            if(!hybridDraftAnswers.length){hybridStatus("AI ने कोई स्पष्ट उत्तर नहीं निकाला। Transcript सुधारकर दोबारा प्रयास करें।",true);return;}
             // Automatically populate every clearly mappable suggestion into the current member form.
             // This is a draft only: do not call saveCurrentMemberData() here.
             hybridApplyAllDraftAnswers();
