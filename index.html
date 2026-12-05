@@ -3592,11 +3592,100 @@ function printHouseListTracker(){const rows=hltData.map(x=>"<tr><td>"+x.serial+"
             if(!hybridDraftAnswers.length){results.innerHTML='<div class="alert alert-warning mb-0">कोई स्पष्ट उत्तर नहीं मिला। Transcript सुधारकर दोबारा प्रयास करें।</div>';hybridStatus("AI ने कोई स्पष्ट उत्तर नहीं निकाला।");return;}
             results.innerHTML='<div class="alert alert-info py-2"><strong>'+hybridDraftAnswers.length+' सुझाव मिले।</strong> ये केवल Draft हैं; अभी किसी सदस्य के रिकॉर्ड में सेव नहीं हुए हैं।</div>'+
               '<div class="table-responsive"><table class="table table-sm table-bordered align-middle"><thead><tr><th>प्रश्न</th><th>AI का सुझाव</th><th>विश्वास</th><th>Transcript में आधार</th><th>जाँच</th></tr></thead><tbody>'+
-              hybridDraftAnswers.map(a=>'<tr><td>प्र. '+a.questionId+'<br><small>'+hybridEscape(titles[a.questionId]||"")+'</small></td><td>'+hybridEscape(a.suggestedAnswer||"—")+'</td><td>'+hybridEscape(a.confidence||"low")+'</td><td>'+hybridEscape(a.evidence||"—")+'</td><td>'+(a.needsReview?'<span class="badge bg-warning text-dark">जाँच जरूरी</span>':'<span class="badge bg-secondary">सुझाव</span>')+(a.reason?'<br><small>'+hybridEscape(a.reason)+'</small>':'')+'</td></tr>').join("")+
-              '</tbody></table></div><div class="alert alert-warning small mb-0">सभी सुझाव Enumerator द्वारा मूल उत्तर से मिलाकर जाँचे जाएँ। अभी स्वतः Save/Apply बंद है, ताकि गलत या composite उत्तर पुराने डेटा को न बदलें।</div>';
+              hybridDraftAnswers.map((a,i)=>'<tr><td>प्र. '+a.questionId+'<br><small>'+hybridEscape(titles[a.questionId]||"")+'</small></td><td>'+hybridEscape(a.suggestedAnswer||"—")+'</td><td>'+hybridEscape(a.confidence||"low")+'</td><td>'+hybridEscape(a.evidence||"—")+'</td><td>'+(a.needsReview?'<span class="badge bg-warning text-dark">जाँच जरूरी</span>':'<span class="badge bg-secondary">सुझाव</span>')+(a.reason?'<br><small>'+hybridEscape(a.reason)+'</small>':'')+'<br><button type="button" class="btn btn-sm btn-outline-primary mt-1" onclick="hybridApplyDraftAnswer('+i+')">इस उत्तर को Form में भरें</button></td></tr>').join("")+
+              '</tbody></table></div><div class="d-grid gap-2 mt-2"><button type="button" class="btn btn-success" onclick="hybridApplyAllDraftAnswers()">सभी पहचाने गए उत्तर Form में भरें</button><div class="small text-muted">यह केवल वर्तमान चुने हुए सदस्य के Form में Draft भरेगा। यह अपने-आप Save नहीं करेगा। जाँच के बाद “सदस्य का विवरण सेव करें” दबाएँ। Composite/जटिल प्रश्न जिनका सही field स्पष्ट नहीं है, वे नहीं भरे जाएँगे।</div></div><div class="alert alert-warning small mt-2 mb-0">हर उत्तर को मूल जानकारी से मिलाएँ। गलत या अधूरी जानकारी को Form में सुधारें।</div>';
             hybridStatus("AI Mapping पूरी हुई। अब हर सुझाव को मूल जानकारी से जाँचें।");
           }catch(err){hybridStatus("AI Mapping असफल: "+(err.message||"कनेक्शन त्रुटि")+". इंटरनेट, Backend और API Secret जाँचें।",true);}
           finally{btn.disabled=false;btn.innerHTML='<i class="fas fa-brain me-1"></i> AI से 40 प्रश्न मिलाएँ';}
+        }
+
+        // Apply reviewed AI suggestions into the currently selected member's form.
+        // Only unambiguous scalar/structured fields are filled; complex fields stay for manual entry.
+        function hybridApplyDraftAnswer(index){
+          const a=hybridDraftAnswers[index];
+          if(!a){hybridStatus("यह सुझाव उपलब्ध नहीं है।",true);return;}
+          const result=hybridApplyOneAnswer(a);
+          renderFormQuestions();
+          renderMemberSelector();
+          hybridStatus(result.message, result.applied===0);
+          document.getElementById("q-card-"+(a.questionId||1))?.scrollIntoView({behavior:"smooth",block:"center"});
+        }
+        function hybridApplyAllDraftAnswers(){
+          if(!hybridDraftAnswers.length)return;
+          let applied=0, skipped=0;
+          hybridDraftAnswers.forEach(a=>{const r=hybridApplyOneAnswer(a);if(r.applied)applied++;else skipped++;});
+          renderFormQuestions();
+          renderMemberSelector();
+          hybridStatus(applied+" प्रश्नों के Draft वर्तमान सदस्य के Form में भरे गए। "+skipped+" सुझाव जटिल/अस्पष्ट होने के कारण नहीं भरे गए। अब जाँचें और सदस्य का विवरण सेव करें।");
+          document.getElementById("questions-wrapper-part1")?.scrollIntoView({behavior:"smooth",block:"start"});
+        }
+        function hybridApplyOneAnswer(a){
+          const m=getCurrentMemberData();
+          const id=Number(a.questionId);
+          const raw=String(a.suggestedAnswer||"").trim();
+          if(!raw || a.needsReview || a.confidence==="low")return {applied:0,message:"यह उत्तर जाँच योग्य/कम विश्वास वाला है; इसे अपने-आप नहीं भरा।"};
+          const set=(key,value)=>{m[key]=String(value);return {applied:1,message:"प्रश्न "+id+" का Draft Form में भर दिया गया।"};};
+          const norm=x=>String(x||"").trim().toLocaleLowerCase("hi-IN");
+          const q=CENSUS_QUESTIONS.find(x=>x.id===id);
+          const exactOption=(options)=>{
+            const v=norm(raw);
+            return (options||[]).find(o=>norm(o)===v || norm(String(o).split(" - ")[0])===v) || "";
+          };
+          if([1,7].includes(id))return set(String(id),raw);
+          if([6,29,35].includes(id)){
+            const n=raw.match(/\d+(?:\.\d+)?/);
+            return n?set(String(id),n[0]):{applied:0,message:"संख्या स्पष्ट नहीं है।"};
+          }
+          if(id===4){
+            const d=raw.match(/(\d{1,2})[\/\-.\s]+(\d{1,2})[\/\-.\s]+(\d{4})/);
+            const age=raw.match(/(?:उम्र|आयु)\s*(?:है|:)?\s*(\d{1,3})/);
+            if(d){m.q4_dd=String(Number(d[1]));m.q4_mm=String(Number(d[2]));m.q4_yyyy=d[3];}
+            if(age)m.q4_age=age[1];
+            if(d||age)return {applied:1,message:"प्रश्न 4 का Draft भरा गया। जन्मतिथि और आयु को 5 जनवरी 2027 की संदर्भ तारीख से अवश्य जाँचें।"};
+            return {applied:0,message:"जन्मतिथि/आयु स्पष्ट रूप से नहीं मिली।"};
+          }
+          if(id===2 || id===5 || id===8 || id===9 || [18,19,20,21,22,23,28].includes(id)){
+            const opt=exactOption(q&&q.options);
+            return opt?set(String(id),opt):{applied:0,message:"उत्तर विकल्प से ठीक-ठीक मेल नहीं खाता; मैन्युअल जाँच करें।"};
+          }
+          if(id===3){
+            const v=raw.includes("महिला")?"महिला":raw.includes("पुरुष")?"पुरुष":"";
+            return v?set("3",v):{applied:0,message:"लिंग स्पष्ट नहीं है।"};
+          }
+          if(id===13){
+            const v=raw.includes("नहीं")?"नहीं":raw.includes("हाँ")?"हाँ":"";
+            return v?set("q13_has",v):{applied:0,message:"दिव्यांगता का हाँ/नहीं उत्तर स्पष्ट नहीं है।"};
+          }
+          if(id===14){
+            const mt=raw.replace(/^(मातृभाषा|माँ की भाषा)\s*[:：-]?\s*/i,"").trim();
+            return mt?set("q14_mother_tongue",mt):{applied:0,message:"मातृभाषा स्पष्ट नहीं है।"};
+          }
+          if(id===15){
+            const lit=raw.includes("निरक्षर")?"निरक्षर":raw.includes("साक्षर")?"साक्षर":"";
+            if(!lit)return {applied:0,message:"साक्षरता स्पष्ट नहीं है।"};
+            m.q15_lit=lit;
+            const dig=raw.match(/डिजिटल(?: रूप से)? साक्षर\s*(हाँ|नहीं)/);
+            if(lit==="साक्षर"&&dig)m.q15_digital=dig[1];
+            if(lit==="निरक्षर")m.q15_digital="";
+            return {applied:1,message:"प्रश्न 15 का Draft भरा गया।"};
+          }
+          if(id===16){
+            const opt=exactOption(["स्कूल","कॉलेज","व्यावसायिक संस्थान","पेशेवर","दिव्यांगजन के लिए विशेष संस्थान","साक्षरता केंद्र","अन्य संस्थान","पहले कभी शिक्षा ग्रहण की है","कभी शिक्षा ग्रहण नहीं की है"]);
+            return opt?set("q16_status",opt):{applied:0,message:"शिक्षा संस्थान का विकल्प स्पष्ट नहीं है।"};
+          }
+          if(id===17){
+            const levels=["पूर्व-प्राथमिक","कक्षा 1","कक्षा 2","कक्षा 3","कक्षा 4","कक्षा 5","कक्षा 6","कक्षा 7","कक्षा 8","कक्षा 9","कक्षा 10","कक्षा 11","कक्षा 12","आईटीआई","डिप्लोमा/प्रमाण पत्र","स्नातक/पूर्व-स्नातक","स्नातकोत्तर डिप्लोमा","स्नातकोत्तर/परास्नातक","एम.फिल","डॉक्टरेट एवं उच्च"];
+            const streams=["कला/सामाजिक विज्ञान","विज्ञान","वाणिज्य","सूचना प्रौद्योगिकी एवं कंप्यूटर","भाषा","चिकित्सा विज्ञान","अभियांत्रिकी एवं प्रौद्योगिकी","प्रबंधन","विधि","कृषि एवं उससे संबंधित विषय","शिक्षा","अन्य"];
+            const lev=levels.find(x=>norm(raw).includes(norm(x)));
+            const str=streams.find(x=>norm(raw).includes(norm(x)));
+            if(lev)m.q17_level=lev;if(str)m.q17_stream=str;
+            return lev||str?{applied:1,message:"प्रश्न 17 का Draft भरा गया।"}:{applied:0,message:"शिक्षा स्तर/विषय स्पष्ट नहीं है।"};
+          }
+          if(id===24){
+            const opt=exactOption(["हाँ - पूर्णकालिक कार्य","हाँ - अंशकालिक कार्य","नहीं"]);
+            return opt?set("24",opt):{applied:0,message:"काम की उपलब्धता का विकल्प स्पष्ट नहीं है।"};
+          }
+          return {applied:0,message:"यह Composite/जटिल प्रश्न है; गलत Field भरने से बचाने के लिए इसे मैन्युअल रखा गया है।"};
         }
 
         // Explicit global bindings + direct listeners make controls reliable in installed PWAs.
