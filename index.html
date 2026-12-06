@@ -1791,6 +1791,9 @@
             if(textEl) textEl.innerText=report+'\\n\\nडैशबोर्ड: '+Object.keys(familyCensusData).length+' सदस्य। यह समीक्षा हेतु है; आधिकारिक PE App में प्रविष्टि अलग से करें।';
         }
 
+        // Legacy startup hook retained as a no-op after removing the House List Tracker UI.
+        function initHouseListTracker() {}
+
         async function initApp() {
             initHouseListTracker();
             try {
